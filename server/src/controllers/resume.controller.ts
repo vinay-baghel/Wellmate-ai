@@ -1,21 +1,17 @@
 
 import { Request, Response } from "express";
-import { createRequire } from "node:module";
+import { PDFParse } from "pdf-parse";
 
 import ResumeModel from "../models/Resume.js";
 import { analyzeResume } from "../services/ai.service.js";
 import { analyzeResumeSchema } from "../validators/resume.validator.js";
 
-const require = createRequire(import.meta.url);
-
-const pdf = require("pdf-parse") as (
-  buffer: Buffer
-) => Promise<{ text: string }>;
-
 export const analyzeUploadedResume = async (
   req: Request,
   res: Response
 ): Promise<void> => {
+  let parser: PDFParse | null = null;
+
   try {
     const validation = analyzeResumeSchema.safeParse(req.body);
 
@@ -35,13 +31,28 @@ export const analyzeUploadedResume = async (
       return;
     }
 
-    const pdfData = await pdf(req.file.buffer);
+    // Validate PDF signature
+    if (req.file.buffer.subarray(0, 5).toString() !== "%PDF-") {
+      res.status(400).json({
+        success: false,
+        message: "Invalid PDF file. Please upload a valid PDF.",
+      });
+      return;
+    }
+
+    // Parse PDF using pdf-parse v2
+    parser = new PDFParse({
+      data: req.file.buffer,
+    });
+
+    const pdfData = await parser.getText();
     const resumeText = pdfData.text.trim();
 
     if (resumeText.length < 50) {
       res.status(400).json({
         success: false,
-        message: "Could not extract enough text from this PDF",
+        message:
+          "Could not extract enough text from this PDF. Please upload a text-based PDF.",
       });
       return;
     }
@@ -73,5 +84,11 @@ export const analyzeUploadedResume = async (
       success: false,
       message: "Failed to analyze resume",
     });
+  } finally {
+    if (parser) {
+      await parser.destroy().catch((error) => {
+        console.error("PDF parser cleanup error:", error);
+      });
+    }
   }
 };
