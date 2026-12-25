@@ -20,8 +20,8 @@ export const {
   },
 
   getSessionIdentifier: (req) => {
-    return req.cookies?.token || req.ip || "unknown";
-  },
+  return req.ip || "unknown";
+},
 
   cookieName: isProduction
     ? "__Host-csrf-token"
