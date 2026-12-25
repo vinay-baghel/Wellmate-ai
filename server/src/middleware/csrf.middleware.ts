@@ -19,8 +19,8 @@ export const {
     return secret;
   },
 
-  getSessionIdentifier: (req) => {
-  return req.ip || "unknown";
+getSessionIdentifier: (_req) => {
+  return "";
 },
 
   cookieName: isProduction
