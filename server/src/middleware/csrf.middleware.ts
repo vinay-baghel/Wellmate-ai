@@ -1,7 +1,49 @@
 
+import { randomBytes } from "crypto";
 import { doubleCsrf } from "csrf-csrf";
 import "dotenv/config";
+
 const isProduction = process.env.NODE_ENV === "production";
+
+const csrfSessionCookieName = isProduction
+  ? "__Host-wellmate-csrf-session"
+  : "wellmate-csrf-session";
+
+const csrfSessionCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: (isProduction ? "none" : "lax") as "none" | "lax",
+  path: "/",
+  maxAge: 24 * 60 * 60 * 1000,
+};
+
+// Create a stable browser CSRF session identifier
+export const ensureCsrfSession = (req: any, res: any, next: any) => {
+  const existingSessionId =
+    req.cookies?.[csrfSessionCookieName];
+
+  if (
+    typeof existingSessionId === "string" &&
+    /^[a-f0-9]{64}$/.test(existingSessionId)
+  ) {
+    return next();
+  }
+
+  const sessionId = randomBytes(32).toString("hex");
+
+  res.cookie(
+    csrfSessionCookieName,
+    sessionId,
+    csrfSessionCookieOptions
+  );
+
+  req.cookies = {
+    ...(req.cookies || {}),
+    [csrfSessionCookieName]: sessionId,
+  };
+
+  next();
+};
 
 export const {
   generateCsrfToken,
@@ -19,9 +61,9 @@ export const {
     return secret;
   },
 
-getSessionIdentifier: (_req) => {
-  return "";
-},
+  getSessionIdentifier: (req) => {
+    return req.cookies?.[csrfSessionCookieName] || "";
+  },
 
   cookieName: isProduction
     ? "__Host-csrf-token"
