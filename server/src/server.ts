@@ -1,9 +1,10 @@
-
+import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import dotenv from "dotenv";
+
 
 import resumeRoutes from "./routes/resume.routes.js";
 import connectDB from "./config/db.js";
@@ -20,7 +21,7 @@ import {
   doubleCsrfProtection,
 } from "./middleware/csrf.middleware.js";
 
-dotenv.config();
+
 
 const app = express();
 
