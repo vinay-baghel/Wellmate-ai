@@ -1,10 +1,16 @@
 
 import { Request, Response } from "express";
-import pdf from "pdf-parse";
+import { createRequire } from "node:module";
 
 import ResumeModel from "../models/Resume.js";
 import { analyzeResume } from "../services/ai.service.js";
 import { analyzeResumeSchema } from "../validators/resume.validator.js";
+
+const require = createRequire(import.meta.url);
+
+const pdf = require("pdf-parse") as (
+  buffer: Buffer
+) => Promise<{ text: string }>;
 
 export const analyzeUploadedResume = async (
   req: Request,
